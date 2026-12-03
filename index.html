@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#141518">
+<meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Plant Coord">
@@ -108,6 +109,22 @@ input,select,textarea{font-family:inherit;font-size:15px}
 .sup-row select{max-width:46%}
 .sup-sum{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--steel);border-radius:8px;padding:10px 12px;margin-bottom:7px}
 .sup-sum b{color:#8fc1ee;font-size:14px}
+/* ---- access code lock ---- */
+.lock{position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:26px}
+.lock-box{width:100%;max-width:340px;text-align:center}
+.lock-box svg{width:40px;height:40px;margin-bottom:14px}
+.lock-box h2{font-size:17px;letter-spacing:.04em;text-transform:uppercase}
+.lock-box .s{font-size:12px;color:var(--hi);letter-spacing:.14em;text-transform:uppercase;margin-top:3px}
+.lock-box p{font-size:13.5px;color:var(--ink-dim);line-height:1.5;margin:16px 0 14px}
+.lock-box input{width:100%;text-align:center;font-size:20px;letter-spacing:.3em;font-family:var(--mono);
+  background:var(--panel);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:14px}
+.lock-box button{width:100%;margin-top:11px;background:var(--hi);color:var(--hi-ink);font-weight:800;font-size:15px;padding:15px;border-radius:11px}
+.lock-err{color:var(--stop);font-size:13px;margin-top:11px;min-height:18px}
+/* ---- handover ---- */
+.ho-note{background:#15212e;border:1px solid #2b4560;border-radius:9px;padding:11px 13px;font-size:12.5px;color:#bcd6ee;line-height:1.55;margin-bottom:11px}
+.ho-note b{color:#8fc1ee}
+.ho-step{font-size:13px;color:var(--ink-dim);line-height:1.6;margin:0 0 12px;padding-left:2px}
+.ho-step b{color:var(--ink)}
 .sup-sum .z{font-size:11.5px;color:var(--ink-dim);margin-top:2px}
 .sup-sum .pl{font-family:var(--mono);font-size:11.5px;color:var(--ink);margin-top:4px;line-height:1.5}
 .dot{width:9px;height:9px;border-radius:50%;flex:none}
@@ -252,6 +269,19 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 </head>
 
 <body>
+<!-- ============ ACCESS CODE LOCK ============ -->
+<div class="lock" id="lockScreen">
+  <div class="lock-box">
+    <svg viewBox="0 0 24 24" fill="none"><path d="M3 8l4-4 4 4M3 14l4-4 4 4M13 8l4-4 4 4M13 14l4-4 4 4" stroke="#ffb200" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <h2>Plant Coordinator</h2>
+    <div class="s">Sizewell C</div>
+    <p>Enter the access code to open the app. You'll only be asked once on this device.</p>
+    <input type="text" id="lockCode" placeholder="code" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <button id="lockGo">Open app</button>
+    <div class="lock-err" id="lockErr"></div>
+  </div>
+</div>
+
 <div class="top">
   <div class="top-in">
     <div class="brand">
@@ -380,6 +410,32 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     <b>Prototype — you're the test dummy.</b> Everything works and saves on this device: allocations, moves, breakdowns, certs, reports. What's not here yet is the multi-user side — manager and supervisor logins syncing across phones. That's the next build, and it needs a server. This trial tells us exactly what that version has to do.
   </div>
   <div class="wrap">
+    <div class="sec-h"><span class="idx">⇄</span><h2>Handover</h2><span class="rule"></span></div>
+    <div class="ho-note">
+      <b>Covering for someone?</b> The app saves on each phone separately, so the plant list, locations and supervisors have to be passed over as a file.
+    </div>
+    <p class="ho-step"><b>Going away:</b> tap <b>Create handover file</b> below and send it to whoever is covering (email or AirDrop — WhatsApp won't send this type of file). Then tell them the access code.</p>
+    <p class="ho-step"><b>Taking over:</b> save the file they sent you to your phone, then tap <b>Load handover file</b> and pick it. Everything appears exactly as they left it.</p>
+    <p class="ho-step"><b>Handing back:</b> whoever was covering creates a new handover file on their last day and sends it back, so nothing gets lost.</p>
+    <button class="big-btn" id="hoExport" style="margin-bottom:10px">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0L7 9m5-5l5 5M4 17v2a1 1 0 001 1h14a1 1 0 001-1v-2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Create handover file
+    </button>
+    <button class="big-btn ghost" id="hoImport" style="margin-bottom:10px">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 4v12m0 0l-5-5m5 5l5-5M4 17v2a1 1 0 001 1h14a1 1 0 001-1v-2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Load handover file
+    </button>
+    <input type="file" id="hoFile" accept=".json,.txt,application/json,text/plain" style="display:none">
+    <button class="big-btn ghost" id="hoUndo" style="display:none;border-color:#5a4a26;color:#ffd36b">↺ Undo the last load</button>
+    <button class="mini" id="hoTextToggle" style="width:100%;padding:11px;background:transparent;border:1px dashed var(--line);color:var(--ink-dim);font-weight:700">Or hand over as text instead</button>
+    <div id="hoTextBox" style="display:none;margin-top:11px">
+      <p class="hint" style="padding:0 0 9px">If the file won't send, use this. <b>Sending:</b> tap Copy, then paste it into a WhatsApp message. <b>Receiving:</b> paste the message into the box and tap Load.</p>
+      <button class="mini" id="hoCopy" style="width:100%;padding:11px;margin-bottom:9px;background:var(--panel2);font-weight:700">Copy handover text</button>
+      <textarea id="hoText" rows="4" placeholder="Paste the handover text here"></textarea>
+      <button class="mini" id="hoTextLoad" style="width:100%;padding:11px;margin-top:9px;background:var(--panel2);font-weight:700">Load from pasted text</button>
+    </div>
+  </div>
+  <div class="wrap">
     <div class="sec-h"><span class="idx">04</span><h2>Manage operators</h2><span class="rule"></span></div>
     <p class="hint" style="padding-top:0">Add operators returning to work or new starters. They'll appear in the dropdown for that plant type. Remove anyone who's left.</p>
     <div class="field" style="margin-bottom:10px">
@@ -422,9 +478,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   <div class="wrap">
     <div class="sec-h"><span class="idx">07</span><h2>Data & tools</h2><span class="rule"></span></div>
     <button class="big-btn ghost" id="resetDay">Reset today's tasks</button>
-    <button class="big-btn ghost" id="exportData">Export all data (backup)</button>
     <button class="big-btn ghost" id="wipeAll" style="border-color:#5a2a26;color:#e2483d">Wipe everything & reload fleet</button>
-    <p class="hint">Data lives in this browser only. "Export" gives you a file you can keep as backup or send me. Add the app to your home screen (Share → Add to Home Screen) to use it like a normal app.</p>
+    <p class="hint">Data lives in this browser only — it isn't on a server, so nothing you do here can affect anyone else's phone. To keep a backup or move your data to another phone, use <b>Create handover file</b> at the top of this tab. Add the app to your home screen (Share → Add to Home Screen) to use it like a normal app.</p>
   </div>
 </div>
 
@@ -512,6 +567,14 @@ function poolFor(cat){
 }
 
 /* ============ STATE ============ */
+/* ============ ACCESS CODE ============
+   The code everyone types to open the app. To change it, edit the code
+   between the quotation marks below, then re-upload this file.
+   To switch the lock off completely, make it empty: const ACCESS_CODE = "";
+*/
+const ACCESS_CODE = "2468";
+const CODE_KEY = "szc_plant_code_ok";
+
 const DEFAULT_SUPERVISORS = ["Robbie","Simon","Florin","Mo","Sam","Barry","Jake","Peter","Lee","Paulo","John","Anthony","Mark"];
 // supervisors added in later updates — merged into existing saved lists once (so removed names stay removed)
 const SUP_ADDITIONS = [ {v:2, names:["Lee","Paulo","John","Anthony","Mark"]} ];
@@ -1251,6 +1314,72 @@ function addPlant(){
   toast(plant+" added");
 }
 
+/* ============ HANDOVER ============ */
+const PREIMPORT_KEY = "szc_plant_preimport";
+function handoverText(){ return JSON.stringify(state,null,2); }
+function handoverName(){ return "SZC plant handover "+todayISO()+".json"; }
+async function exportHandover(){
+  const txt=handoverText(); const fname=handoverName();
+  const blob=new Blob([txt],{type:"application/json"});
+  try{
+    const file=new File([blob],fname,{type:"application/json"});
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      await navigator.share({files:[file],title:"SZC plant handover"});
+      toast("Handover file sent"); return;
+    }
+  }catch(e){ if(e && e.name==="AbortError") return; }
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a"); a.href=url; a.download=fname; a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),4000);
+  toast("Handover file saved to your phone");
+}
+function describeHandover(s){
+  const n=(s.plant||[]).length;
+  const sup=(s.supervisors||[]).length;
+  const areas=Object.keys(s.areaSup||{}).length;
+  const tasks=(s.plant||[]).filter(p=>p.task).length;
+  return n+" machines · "+tasks+" with a task set\n"
+    +sup+" supervisors · "+areas+" areas allocated\n"
+    +"Saved for: "+(s.day||"unknown date");
+}
+function loadHandover(txt){
+  let s=null;
+  try{ s=JSON.parse(String(txt||"").trim()); }catch(e){
+    alert("That isn't a handover file — it couldn't be read. Make sure you picked the .json file created by this app.");
+    return false;
+  }
+  if(!s || typeof s!=="object" || !Array.isArray(s.plant) || !s.plant.length || !s.plant[0] || !s.plant[0].plant){
+    alert("That file doesn't contain any plant. Make sure it's the handover file created by this app.");
+    return false;
+  }
+  if(!confirm("Load this handover?\n\n"+describeHandover(s)+"\n\nThis replaces what's currently on this phone. You can undo it straight afterwards.")) return false;
+  try{ localStorage.setItem(PREIMPORT_KEY, JSON.stringify(state)); }catch(e){}
+  state=migrateDay(s);
+  save(); afterHandover(); toast("Handover loaded");
+  return true;
+}
+function undoHandover(){
+  const prev=localStorage.getItem(PREIMPORT_KEY);
+  if(!prev){ toast("Nothing to undo"); return; }
+  if(!confirm("Undo the last load and go back to what was on this phone before?")) return;
+  try{ state=migrateDay(JSON.parse(prev)); }catch(e){ toast("Couldn't undo that"); return; }
+  localStorage.removeItem(PREIMPORT_KEY);
+  save(); afterHandover(); toast("Put back as it was");
+}
+// redraw everything after the whole state has been swapped out
+function afterHandover(){
+  updateDatePill();
+  document.querySelectorAll("#planSeg button").forEach(x=>x.classList.toggle("on",parseInt(x.dataset.o,10)===(state.planOffset||0)));
+  document.querySelectorAll("#grpSeg button").forEach(x=>x.classList.toggle("on",x.dataset.g===state.group));
+  document.querySelectorAll("#shiftSeg button").forEach(x=>x.classList.toggle("on",x.dataset.s===state.shift));
+  typeFilter="ALL";
+  renderChips(); renderFleet(); renderOpMgr(); renderLocMgr(); renderSupMgr(); renderHandover();
+}
+function renderHandover(){
+  const u=document.getElementById("hoUndo");
+  if(u) u.style.display = localStorage.getItem(PREIMPORT_KEY) ? "flex" : "none";
+}
+
 /* ============ BREAKS ============ */
 function defaultBreaks(){
   return { windows:[ {time:"12:00-13:00", who:""}, {time:"13:00-14:00", who:""} ] };
@@ -1503,7 +1632,7 @@ function show(view){
   document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on",t.dataset.v===view));
   if(view==="message"){ renderMessage(); renderSupAreas(); renderBreaks(); }
   if(view==="report")renderReportBuild();
-  if(view==="setup"){ renderOpMgr(); renderLocMgr(); renderSupMgr(); }
+  if(view==="setup"){ renderOpMgr(); renderLocMgr(); renderSupMgr(); renderHandover(); }
   if(view==="safety") renderTour();
   window.scrollTo(0,0);
 }
@@ -1545,6 +1674,27 @@ document.getElementById("tourGen").addEventListener("click",generateTourDoc);
 document.getElementById("genLocXlsx").addEventListener("click",generateLocationXlsx);
 document.getElementById("addBreakBtn").addEventListener("click",addBreakWindow);
 document.getElementById("supMgrAdd").addEventListener("click",addSupervisor);
+document.getElementById("hoExport").addEventListener("click",exportHandover);
+document.getElementById("hoImport").addEventListener("click",()=>document.getElementById("hoFile").click());
+document.getElementById("hoUndo").addEventListener("click",undoHandover);
+document.getElementById("hoFile").addEventListener("change",function(e){
+  const f=e.target.files && e.target.files[0];
+  if(!f){ return; }
+  const r=new FileReader();
+  r.onload=function(){ loadHandover(r.result); e.target.value=""; };
+  r.onerror=function(){ toast("Couldn't read that file"); e.target.value=""; };
+  r.readAsText(f);
+});
+document.getElementById("hoTextToggle").addEventListener("click",function(){
+  const b=document.getElementById("hoTextBox");
+  b.style.display = b.style.display==="none" ? "block" : "none";
+});
+document.getElementById("hoCopy").addEventListener("click",()=>copyText(handoverText(),"Handover text copied — paste it into a message"));
+document.getElementById("hoTextLoad").addEventListener("click",function(){
+  const t=document.getElementById("hoText");
+  if(!(t.value||"").trim()){ toast("Paste the handover text first"); return; }
+  if(loadHandover(t.value)) t.value="";
+});
 document.getElementById("supMgrName").addEventListener("keydown",e=>{ if(e.key==="Enter")addSupervisor(); });
 document.getElementById("genReport").addEventListener("click",()=>{
   const out=buildReport();
@@ -1556,13 +1706,26 @@ document.getElementById("genReport").addEventListener("click",()=>{
 document.getElementById("cpReport").addEventListener("click",()=>copyText(document.getElementById("reportOut").textContent,"Report copied"));
 document.getElementById("resetDay").addEventListener("click",()=>{ if(confirm("Clear today's tasks, statuses and breakdown logs, and restore usual operators? Certs stay.")){ state.plant.forEach(p=>{p.task="";p.status="working";p.operator=p.defaultOp;p.downtime={down:null,fitter:null,up:null};}); save(); renderFleet(); toast("Today reset"); } });
 document.getElementById("wipeAll").addEventListener("click",()=>{ if(confirm("Wipe ALL data and reload the original fleet? Cannot be undone.")){ localStorage.removeItem(LS_KEY); state=freshFromSeed(); save(); renderChips(); renderFleet(); toast("Reloaded from fleet register"); } });
-document.getElementById("exportData").addEventListener("click",()=>{
-  const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
-  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="szc_plant_backup_"+todayISO()+".json"; a.click();
-  toast("Backup downloaded");
-});
-
 /* ============ INIT ============ */
+/* ============ ACCESS CODE SCREEN ============ */
+function unlockApp(){ document.getElementById("lockScreen").style.display="none"; }
+function tryCode(){
+  const inp=document.getElementById("lockCode");
+  const given=(inp.value||"").trim();
+  if(given.toLowerCase()===String(ACCESS_CODE).toLowerCase()){
+    try{ localStorage.setItem(CODE_KEY, ACCESS_CODE); }catch(e){}
+    unlockApp();
+  }else{
+    document.getElementById("lockErr").textContent="That code isn't right — check with the plant coordinator.";
+    inp.value=""; inp.focus();
+  }
+}
+document.getElementById("lockGo").addEventListener("click",tryCode);
+document.getElementById("lockCode").addEventListener("keydown",e=>{ if(e.key==="Enter")tryCode(); });
+try{
+  if(!ACCESS_CODE || localStorage.getItem(CODE_KEY)===ACCESS_CODE) unlockApp();
+}catch(e){ unlockApp(); }
+
 try{
   updateDatePill();
   document.querySelectorAll("#planSeg button").forEach(function(x){x.classList.toggle("on",parseInt(x.dataset.o,10)===(state.planOffset||0));});
@@ -1570,6 +1733,7 @@ try{
   document.querySelectorAll("#shiftSeg button").forEach(function(x){x.classList.toggle("on",x.dataset.s===state.shift);});
   renderChips();
   renderFleet();
+  renderHandover();
 }catch(err){
   document.body.innerHTML='<div style="padding:40px 24px;font-family:sans-serif;color:#f2f0ea;background:#141518;min-height:100vh">'
     +'<h2 style="color:#ffb200;margin-bottom:12px">Couldn\'t start</h2>'
